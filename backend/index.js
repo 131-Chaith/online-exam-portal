@@ -335,8 +335,7 @@ app.get('/api/admin/submissions', authenticateToken, async (req, res) => {
       FROM attempts a 
       JOIN users u ON a.user_id = u.id 
       JOIN quizzes q ON a.quiz_id = q.id 
-      WHERE a.status = 'submitted'
-      ORDER BY a.submitted_at DESC LIMIT 10
+      ORDER BY a.last_updated DESC LIMIT 50
     `);
     res.json(result.rows);
   } catch (err) {
@@ -377,13 +376,51 @@ app.get('/api/quizzes/upcoming', authenticateToken, async (req, res) => {
 
 app.get('/api/quizzes/:id', authenticateToken, async (req, res) => {
   try {
-    const quiz = await client.execute({ 
+    const quizResult = await client.execute({ 
       sql: "SELECT * FROM quizzes WHERE id = ? AND (status = 'published' OR ? = 'admin')", 
       args: [req.params.id, req.user.role] 
     });
-    const questions = await client.execute({ sql: "SELECT * FROM questions WHERE quiz_id = ?", args: [req.params.id] });
-    res.json({ ...quiz.rows[0], questions: questions.rows.map(q => ({ ...q, options: q.options ? JSON.parse(q.options) : null })) });
+    
+    if (quizResult.rows.length === 0) return res.status(404).json({ error: 'Quiz not found' });
+    const quiz = quizResult.rows[0];
+
+    const questionsResult = await client.execute({ 
+      sql: "SELECT * FROM questions WHERE quiz_id = ?", 
+      args: [req.params.id] 
+    });
+    
+    const questions = questionsResult.rows.map(q => ({ 
+      ...q, 
+      options: q.options ? JSON.parse(q.options) : null 
+    }));
+
+    // Check for an active attempt
+    const attemptResult = await client.execute({
+      sql: "SELECT * FROM attempts WHERE user_id = ? AND quiz_id = ? AND status = 'in_progress' ORDER BY started_at DESC LIMIT 1",
+      args: [req.user.id, req.params.id]
+    });
+
+    let currentAttempt = null;
+    let timeLeft = quiz.duration * 60;
+
+    if (attemptResult.rows.length > 0) {
+      currentAttempt = attemptResult.rows[0];
+      const startedAt = new Date(currentAttempt.started_at).getTime();
+      const now = Date.now();
+      const elapsedSeconds = Math.floor((now - startedAt) / 1000);
+      timeLeft = Math.max(0, (quiz.duration * 60) - elapsedSeconds);
+      
+      // If time is up, we should probably mark it as submitted, but we'll let the frontend handle the final sync for now or do it here.
+    }
+
+    res.json({ 
+      ...quiz, 
+      questions, 
+      attempt: currentAttempt ? { ...currentAttempt, answers: JSON.parse(currentAttempt.answers) } : null,
+      remainingTime: timeLeft
+    });
   } catch (err) {
+    console.error("Fetch Quiz Error:", err);
     res.status(500).json({ error: err.message });
   }
 });

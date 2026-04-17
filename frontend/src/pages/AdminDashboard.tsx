@@ -716,8 +716,12 @@ const AdminDashboard = () => {
                                                     <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">{new Date(s.submitted_at).toLocaleDateString()}</p>
                                                 </td>
                                                 <td className="px-8 py-6 text-center">
-                                                    <span className={`px-4 py-2 rounded-xl text-xs font-black shadow-sm ${s.score >= 40 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
-                                                        {s.score}%
+                                                    <span className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm ${
+                                                        s.status === 'submitted' 
+                                                        ? (s.score >= 40 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600')
+                                                        : 'bg-blue-50 text-blue-600 animate-pulse'
+                                                    }`}>
+                                                        {s.status === 'submitted' ? `${s.score}%` : 'LIVE'}
                                                     </span>
                                                 </td>
                                                 <td className="px-8 py-6 text-right">

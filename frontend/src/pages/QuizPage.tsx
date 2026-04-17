@@ -31,25 +31,40 @@ const QuizPage = () => {
     useEffect(() => { answersRef.current = answers; }, [answers]);
 
     useEffect(() => {
-        if (!token) navigate('/student/login');
-        fetchQuiz();
-    }, [id]);
+        if (!token) {
+            navigate('/student/login');
+            return;
+        }
 
-    const fetchQuiz = async () => {
-        try {
-            const res = await axios.get(`${API_URL}/quizzes/${id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setQuiz(res.data);
-            setTimeLeft(res.data.duration * 60);
-            
-            // Auto-sync every 15 seconds
-            const timer = setInterval(() => {
-                syncData('in_progress');
-            }, 15000);
-            return () => clearInterval(timer);
-        } catch (err) { console.error(err); }
-    };
+        const fetchQuiz = async () => {
+            try {
+                const res = await axios.get(`${API_URL}/quizzes/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setQuiz(res.data);
+                
+                // Resume from existing attempt if available
+                if (res.data.attempt) {
+                    setAnswers(res.data.attempt.answers || {});
+                    console.log("Resumed existing attempt:", res.data.attempt);
+                }
+                
+                // Use server-calculated remaining time
+                setTimeLeft(res.data.remainingTime);
+            } catch (err) { 
+                console.error("Failed to fetch quiz:", err); 
+            }
+        };
+
+        fetchQuiz();
+
+        // Auto-sync every 15 seconds
+        const syncInterval = setInterval(() => {
+            syncData('in_progress');
+        }, 15000);
+
+        return () => clearInterval(syncInterval);
+    }, [id, token]);
 
     useEffect(() => {
         if (timeLeft > 0 && !isFinished) {
