@@ -11,6 +11,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get('/api/health', (req, res) => res.json({ status: 'OK', database: process.env.TURSO_DATABASE_URL ? 'Connected' : 'Local' }));
+
 let client = createClient({
   url: process.env.TURSO_DATABASE_URL || "file:local.db",
   authToken: process.env.TURSO_AUTH_TOKEN,
