@@ -27,9 +27,11 @@ const RegisterPage = () => {
     setError('');
     
     try {
+      console.log(`Attempting Registration at: ${API_URL}/auth/register`);
       // 1. Register
       await axios.post(`${API_URL}/auth/register`, formData);
       
+      console.log("Registration successful, attempting auto-login...");
       // 2. Auto-login after registration
       const loginRes = await axios.post(`${API_URL}/auth/login`, {
         username: formData.username,
@@ -37,14 +39,18 @@ const RegisterPage = () => {
       });
       
       login(loginRes.data.token, loginRes.data.user);
+      console.log("Auto-login successful");
       
       // 3. Redirect to appropriate dashboard
       navigate(formData.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Registration failed. Please try again.');
+      console.error("Registration Error Details:", err);
+      const serverError = err.response?.data?.error || err.response?.data?.message;
+      setError(serverError || 'Registration failed. Check if username is taken or if backend is online.');
     } finally {
       setIsLoading(false);
     }
+
   };
 
   return (

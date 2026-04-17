@@ -21,21 +21,46 @@ const LoginPage = () => {
     setIsLoading(true);
     setError('');
     
-    try {
-      const endpoint = isLogin ? '/auth/login' : '/auth/register';
-      const response = await axios.post(`${API_URL}${endpoint}`, formData);
-      
-      if (isLogin) {
+    if (isLogin) {
+      try {
+        console.log(`Attempting Login at: ${API_URL}/auth/login`);
+        const response = await axios.post(`${API_URL}/auth/login`, formData);
+        console.log("Login Response:", response.data);
+        
         login(response.data.token, response.data.user);
         navigate(response.data.user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
-      } else {
-        setIsLogin(true);
-        setError('Account created! Please login.');
+      } catch (err: any) {
+        console.error("Login Error Details:", err);
+        const serverError = err.response?.data?.error || err.response?.data?.message;
+        setError(serverError || 'Connection failed. Ensure VITE_API_URL is correct and backend is running.');
+      } finally {
+        setIsLoading(false);
       }
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Something went wrong');
-    } finally {
-      setIsLoading(false);
+    } else {
+      try {
+        console.log(`Attempting Registration at: ${API_URL}/auth/register`);
+        // 1. Register
+        await axios.post(`${API_URL}/auth/register`, formData);
+        
+        console.log("Registration successful, attempting auto-login...");
+        // 2. Auto-login after registration
+        const loginRes = await axios.post(`${API_URL}/auth/login`, {
+          username: formData.username,
+          password: formData.password
+        });
+        
+        login(loginRes.data.token, loginRes.data.user);
+        console.log("Auto-login successful");
+        
+        // 3. Redirect to appropriate dashboard
+        navigate(formData.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+      } catch (err: any) {
+        console.error("Registration Error Details:", err);
+        const serverError = err.response?.data?.error || err.response?.data?.message;
+        setError(serverError || 'Registration failed. Check if username is taken or if backend is online.');
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
