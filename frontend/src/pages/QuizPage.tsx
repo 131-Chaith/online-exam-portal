@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const QuizPage = () => {
     const { id } = useParams();
@@ -18,9 +18,10 @@ const QuizPage = () => {
 
     const [quiz, setQuiz] = useState<any>(null);
     const [currentQuestion, setCurrentQuestion] = useState(0);
-    const [answers, setAnswers] = useState<any>({});
-    const [flags, setFlags] = useState<any>({});
+    const [answers, setAnswers] = useState<Record<number, string>>({});
+    const [flags, setFlags] = useState<Record<number, boolean>>({});
     const [timeLeft, setTimeLeft] = useState(0);
+
     const [isSyncing, setIsSyncing] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
     const [score, setScore] = useState(0);

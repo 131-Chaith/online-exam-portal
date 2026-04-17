@@ -6,7 +6,7 @@ import axios from 'axios';
 import { Monitor, Mail, Lock, Loader2, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const LoginPage = () => {
   const navigate = useNavigate();

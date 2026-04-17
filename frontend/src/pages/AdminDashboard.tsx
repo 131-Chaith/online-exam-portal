@@ -15,14 +15,50 @@ import { useAuth } from '../context/AuthContext';
 import * as XLSX from 'xlsx';
 
 
-const API_URL = 'http://localhost:5000/api';
+interface Stat {
+    totalExams: number;
+    totalStudents: number;
+    totalSubmissions: number;
+}
+
+interface Submission {
+    id: number;
+    student_name: string;
+    roll_number: string;
+    institution: string;
+    quiz_title: string;
+    score: number;
+    submitted_at: string;
+    status?: string;
+}
+
+interface Question {
+    text: string;
+    type: string;
+    options: string[];
+    correctAnswer: string;
+    explanation: string;
+}
+
+interface Quiz {
+    id?: number;
+    title: string;
+    description: string;
+    duration: number;
+    passingScore: number;
+    startTime: string;
+    endTime: string;
+    questions: Question[];
+}
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const AdminDashboard = () => {
     const { token, user, logout } = useAuth();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('dashboard');
-    const [stats, setStats] = useState({ totalExams: 3, totalStudents: 124, totalSubmissions: 450 });
-    const [submissions, setSubmissions] = useState([
+    const [stats, setStats] = useState<Stat>({ totalExams: 3, totalStudents: 124, totalSubmissions: 450 });
+    const [submissions, setSubmissions] = useState<Submission[]>([
         { id: 1, student_name: 'John Doe', roll_number: 'STU101', institution: 'Tech Institute', quiz_title: 'Mathematics Final', score: 85, submitted_at: new Date().toISOString() },
         { id: 2, student_name: 'Jane Smith', roll_number: 'STU102', institution: 'Tech Institute', quiz_title: 'Physics Midterm', score: 92, submitted_at: new Date().toISOString() },
         { id: 3, student_name: 'Alice Johnson', roll_number: 'STU103', institution: 'Tech Institute', quiz_title: 'Chemistry Quiz', score: 38, submitted_at: new Date().toISOString() },
@@ -40,12 +76,13 @@ const AdminDashboard = () => {
     });
     const [updateStatus, setUpdateStatus] = useState('');
     const [calDate, setCalDate] = useState(new Date());
-    const [newQuiz, setNewQuiz] = useState({
+    const [newQuiz, setNewQuiz] = useState<Quiz>({
         title: '', description: '', duration: 60, passingScore: 40,
         startTime: '', endTime: '',
         questions: []
     });
     const [selectedSubmission, setSelectedSubmission] = useState<any>(null);
+
 
     useEffect(() => {
         if (!token || user?.role !== 'admin') navigate('/');
@@ -161,13 +198,14 @@ const AdminDashboard = () => {
             const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
 
             // Skip header row and map data
-            const importedQuestions: any[] = data.slice(1).map((row: any) => ({
+            const importedQuestions: Question[] = data.slice(1).map((row: any) => ({
                 text: row[0] || 'New Question',
                 type: (row[1]?.toLowerCase() || 'mcq'),
                 options: [row[2] || '', row[3] || '', row[4] || '', row[5] || ''],
                 correctAnswer: row[6]?.toString() || '0',
                 explanation: row[7] || ''
             })).filter(q => q.text);
+
 
             setNewQuiz({
                 ...newQuiz,

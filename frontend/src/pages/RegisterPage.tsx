@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import { Mail, Lock, Loader2, ArrowLeft, School, Hash, ShieldCheck } from 'lucide-react';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const RegisterPage = () => {
   const navigate = useNavigate();

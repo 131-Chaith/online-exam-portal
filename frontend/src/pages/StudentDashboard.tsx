@@ -13,13 +13,13 @@ import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const StudentDashboard = () => {
     const { token, user } = useAuth();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('dashboard');
-    const [upcomingExams, setUpcomingExams] = useState([]);
+    const [upcomingExams, setUpcomingExams] = useState<any[]>([]);
     const [calDate, setCalDate] = useState(new Date());
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isNotifOpen, setIsNotifOpen] = useState(false);
